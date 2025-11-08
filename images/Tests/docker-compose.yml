@@ -1,33 +1,76 @@
+version: "3.9"
+
 services:
-  # Enable PostgreSQL only if you use it, see development/README.md for more information.
   postgresql:
     image: postgres:15
     environment:
       POSTGRES_PASSWORD: 123
     volumes:
       - postgresql-data:/var/lib/postgresql/data
+    restart: unless-stopped
 
   redis-cache:
-    image: docker.io/redis:alpine
+    image: redis:alpine
+    volumes:
+      - redis_cache_data:/data
+    restart: unless-stopped
 
   redis-queue:
-    image: docker.io/redis:alpine
-
-  frappe:
-    image: bench:local
-    command: sleep infinity
-    environment:
-      - SHELL=/bin/bash
+    image: redis:alpine
     volumes:
-      - ..:/workspace:cached
-    working_dir: /workspace/development
+      - redis_queue_data:/data
+    restart: unless-stopped
+
+  # frappe-debugger:
+  # command: sleep infinity
+  # image: bench:local
+  # volumes:
+  # - bench_data:/home/akwad/
+  # working_dir: /home/akwad/
+  # depends_on:
+  # - redis-queue
+  # - postgresql
+
+
+  frappe-web:
+    image: bench:local
+    command: bash -c "cd /home/akwad/sullam-bench && /home/akwad/nest-bench/env/bin/gunicorn -b 127.0.0.1:8016 -w 2 --max-requests 5000 --max-requests-jitter 500 -t 120 --graceful-timeout 30 frappe.app:application --preload"
     ports:
-      - 8000-8005:8000-8005
-      - 9000-9005:9000-9005
+      - "8000:8000"
+    volumes:
+      - bench_sites:/home/akwad/sullam-bench/sites
+      - bench_logs:/home/akwad/sullam-bench/logs
+    depends_on:
+      - postgresql
+      - redis-cache
+      - redis-queue
+    restart: unless-stopped
+
+  frappe-worker:
+    image: bench:local
+    command: bash -c "cd /home/akwad/sullam-bench && bench worker"
+    volumes:
+      - bench_sites:/home/akwad/sullam-bench/sites
+      - bench_logs:/home/akwad/sullam-bench/logs
+    depends_on:
+      - redis-queue
+      - postgresql
+    restart: unless-stopped
+
+  frappe-scheduler:
+    image: bench:local
+    command: bash -c "cd /home/akwad/sullam-bench && bench schedule"
+    volumes:
+      - bench_sites:/home/akwad/sullam-bench/sites
+      - bench_logs:/home/akwad/sullam-bench/logs
+    depends_on:
+      - redis-queue
+      - postgresql
+    restart: unless-stopped
 
 volumes:
+  bench_sites:
+  bench_logs:
   postgresql-data:
-  bench_data:
-  db_data:
   redis_cache_data:
   redis_queue_data:
