@@ -1,0 +1,33 @@
+services:
+  # Enable PostgreSQL only if you use it, see development/README.md for more information.
+  postgresql:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: 123
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+
+  redis-cache:
+    image: docker.io/redis:alpine
+
+  redis-queue:
+    image: docker.io/redis:alpine
+
+  frappe:
+    image: bench:local
+    command: sleep infinity
+    environment:
+      - SHELL=/bin/bash
+    volumes:
+      - ..:/workspace:cached
+    working_dir: /workspace/development
+    ports:
+      - 8000-8005:8000-8005
+      - 9000-9005:9000-9005
+
+volumes:
+  postgresql-data:
+  bench_data:
+  db_data:
+  redis_cache_data:
+  redis_queue_data:
