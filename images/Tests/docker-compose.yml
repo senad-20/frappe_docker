@@ -34,7 +34,7 @@ services:
 #      - redis-cache
 #      - redis-queue
 #    restart: unless-stopped
-#
+
 
   frappe-web:
     image: bench:local
@@ -48,13 +48,12 @@ services:
       --timeout 120
       --graceful-timeout 30
       --preload
-      frappe.app:application
-      --chdir /home/akwad/sullam-bench/sites"
+      frappe.app:application"
     ports:
       - "8000:8000"
     working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_data:/home/akwad/sullam-bench
+      - bench_data:/home/akwad/
     depends_on:
       - postgresql
       - redis-cache
@@ -65,12 +64,10 @@ services:
   frappe-worker-short:
     image: bench:local
     command: >
-      bash -c "/home/akwad/sullam-bench/env/bin/python
-      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
-      worker --queue short"
+      bash -c "bench worker --queue short"
     working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_data:/home/akwad/sullam-bench
+      - bench_data:/home/akwad/
     depends_on:
       - redis-queue
       - postgresql
@@ -79,13 +76,10 @@ services:
   # Long worker
   frappe-worker-long:
     image: bench:local
-    command: >
-      bash -c "/home/akwad/sullam-bench/env/bin/python
-      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
-      worker --queue long"
+    command: bash -c "bench worker --queue long"
     working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_data:/home/akwad/sullam-bench
+      - bench_data:/home/akwad/
     depends_on:
       - redis-queue
       - postgresql
@@ -94,17 +88,14 @@ services:
   # Scheduler
   frappe-scheduler:
     image: bench:local
-    command: >
-      bash -c "/home/akwad/sullam-bench/env/bin/python
-      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
-      schedule"
+    command: bash -c "bench schedule"
     working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_data:/home/akwad/sullam-bench
+      - bench_data:/home/akwad/
     depends_on:
       - redis-queue
       - postgresql
-    restart: unless-stopped
+#    restart: unless-stopped
 
 volumes:
   bench_data:
