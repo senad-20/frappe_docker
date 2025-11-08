@@ -21,56 +21,93 @@ services:
       - redis_queue_data:/data
     restart: unless-stopped
 
-  # frappe-debugger:
-  # command: sleep infinity
-  # image: bench:local
-  # volumes:
-  # - bench_data:/home/akwad/
-  # working_dir: /home/akwad/
-  # depends_on:
-  # - redis-queue
-  # - postgresql
-
+  # One-off utility container to create/configure the bench.
+  # After init, keep it stopped; all other services share the same bench_data.
+#  frappe-debugger:
+#    image: bench:local
+#    command: sleep infinity
+#    working_dir: /home/akwad/
+#    volumes:
+#      - bench_data:/home/akwad/
+#    depends_on:
+#      - postgresql
+#      - redis-cache
+#      - redis-queue
+#    restart: unless-stopped
+#
 
   frappe-web:
     image: bench:local
-    command: bash -c "cd /home/akwad/sullam-bench && /home/akwad/nest-bench/env/bin/gunicorn -b 127.0.0.1:8016 -w 2 --max-requests 5000 --max-requests-jitter 500 -t 120 --graceful-timeout 30 frappe.app:application --preload"
+    command: >
+      bash -c "/home/akwad/sullam-bench/env/bin/gunicorn
+      --bind 0.0.0.0:8000
+      --workers 2
+      --threads 4
+      --max-requests 5000
+      --max-requests-jitter 500
+      --timeout 120
+      --graceful-timeout 30
+      --preload
+      frappe.app:application
+      --chdir /home/akwad/sullam-bench/sites"
     ports:
       - "8000:8000"
+    working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_sites:/home/akwad/sullam-bench/sites
-      - bench_logs:/home/akwad/sullam-bench/logs
+      - bench_data:/home/akwad/sullam-bench
     depends_on:
       - postgresql
       - redis-cache
       - redis-queue
     restart: unless-stopped
 
-  frappe-worker:
+  # Short worker
+  frappe-worker-short:
     image: bench:local
-    command: bash -c "cd /home/akwad/sullam-bench && bench worker"
+    command: >
+      bash -c "/home/akwad/sullam-bench/env/bin/python
+      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
+      worker --queue short"
+    working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_sites:/home/akwad/sullam-bench/sites
-      - bench_logs:/home/akwad/sullam-bench/logs
+      - bench_data:/home/akwad/sullam-bench
     depends_on:
       - redis-queue
       - postgresql
     restart: unless-stopped
 
+  # Long worker
+  frappe-worker-long:
+    image: bench:local
+    command: >
+      bash -c "/home/akwad/sullam-bench/env/bin/python
+      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
+      worker --queue long"
+    working_dir: /home/akwad/sullam-bench
+    volumes:
+      - bench_data:/home/akwad/sullam-bench
+    depends_on:
+      - redis-queue
+      - postgresql
+    restart: unless-stopped
+
+  # Scheduler
   frappe-scheduler:
     image: bench:local
-    command: bash -c "cd /home/akwad/sullam-bench && bench schedule"
+    command: >
+      bash -c "/home/akwad/sullam-bench/env/bin/python
+      /home/akwad/sullam-bench/apps/frappe/frappe/utils/bench_helper.py
+      schedule"
+    working_dir: /home/akwad/sullam-bench
     volumes:
-      - bench_sites:/home/akwad/sullam-bench/sites
-      - bench_logs:/home/akwad/sullam-bench/logs
+      - bench_data:/home/akwad/sullam-bench
     depends_on:
       - redis-queue
       - postgresql
     restart: unless-stopped
 
 volumes:
-  bench_sites:
-  bench_logs:
+  bench_data:
   postgresql-data:
   redis_cache_data:
   redis_queue_data:

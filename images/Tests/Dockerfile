@@ -95,33 +95,33 @@ RUN git clone --depth=1 -b ${GIT_BRANCH} ${GIT_REPO} /home/akwad/.bench && \
     echo "export BENCH_DEVELOPER=1" >> ~/.bashrc
 
 # bench builder
-ARG FRAPPE_BRANCH=develop
-ARG FRAPPE_PATH=https://github.com/frappe/frappe.git
-ARG BENCH_NAME=sullam-bench
-
-RUN bench init \
-      --frappe-branch=${FRAPPE_BRANCH} \
-      --frappe-path=${FRAPPE_PATH} \
-      --no-procfile \
-      --no-backups \
-      --skip-redis-config-generation \
-      ${BENCH_NAME} && \
-    echo '{ \
-      "db_host": "postgresql", \
-      "db_port": 5432, \
-      "db_name": "frappe", \
-      "db_user": "postgres", \
-      "db_password": "123", \
-      "redis_cache": "redis://redis-cache:6379", \
-      "redis_queue": "redis://redis-queue:6379", \
-      "redis_socketio": "redis://redis-cache:6379", \
-      "socketio_port": 9000, \
-      "webserver_port": 8000 \
-    }' > /home/akwad/${BENCH_NAME}/sites/common_site_config.json && \
-    find /home/akwad/${BENCH_NAME}/apps -mindepth 1 -path "*/.git" | xargs rm -rf
-
-
-VOLUME ["/home/akwad/sullam-bench/sites", "/home/akwad/sullam-bench/logs"]
-
-WORKDIR /home/akwad/sullam-bench
-CMD ["sleep", "infinity"]
+#ARG FRAPPE_BRANCH=develop
+#ARG FRAPPE_PATH=https://github.com/frappe/frappe.git
+#ARG BENCH_NAME=sullam-bench
+#
+#RUN bench init \
+#      --frappe-branch=${FRAPPE_BRANCH} \
+#      --frappe-path=${FRAPPE_PATH} \
+#      --no-procfile \
+#      --no-backups \
+#      --skip-redis-config-generation \
+#      ${BENCH_NAME} && \
+#    echo '{ \
+#      "db_host": "postgresql", \
+#      "db_port": 5432, \
+#      "db_name": "frappe", \
+#      "db_user": "postgres", \
+#      "db_password": "123", \
+#      "redis_cache": "redis://redis-cache:6379", \
+#      "redis_queue": "redis://redis-queue:6379", \
+#      "redis_socketio": "redis://redis-cache:6379", \
+#      "socketio_port": 9000, \
+#      "webserver_port": 8000 \
+#    }' > /home/akwad/${BENCH_NAME}/sites/common_site_config.json && \
+#    find /home/akwad/${BENCH_NAME}/apps -mindepth 1 -path "*/.git" | xargs rm -rf
+#
+#
+#VOLUME ["/home/akwad/sullam-bench/sites", "/home/akwad/sullam-bench/logs"]
+#
+#WORKDIR /home/akwad/sullam-bench
+#CMD ["sleep", "infinity"]
