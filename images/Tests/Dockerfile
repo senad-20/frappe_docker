@@ -94,6 +94,7 @@ RUN git clone --depth=1 -b ${GIT_BRANCH} ${GIT_REPO} /home/akwad/.bench && \
     echo "export PATH=\$HOME/.local/bin:\$PATH" >> ~/.bashrc && \
     echo "export BENCH_DEVELOPER=1" >> ~/.bashrc
 
+EXPOSE 8000-8005 9000-9005 6787
 # bench builder
 #ARG FRAPPE_BRANCH=develop
 #ARG FRAPPE_PATH=https://github.com/frappe/frappe.git

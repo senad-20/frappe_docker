@@ -21,8 +21,8 @@ services:
       - redis_queue_data:/data
     restart: unless-stopped
 
-  # One-off utility container to create/configure the bench.
-  # After init, keep it stopped; all other services share the same bench_data.
+#   One-off utility container to create/configure the bench.
+#   After init, keep it stopped; all other services share the same bench_data.
 #  frappe-debugger:
 #    image: bench:local
 #    command: sleep infinity
@@ -38,19 +38,10 @@ services:
 
   frappe-web:
     image: bench:local
-    command: >
-      bash -c "/home/akwad/sullam-bench/env/bin/gunicorn
-      --bind 0.0.0.0:8000
-      --workers 2
-      --threads 4
-      --max-requests 5000
-      --max-requests-jitter 500
-      --timeout 120
-      --graceful-timeout 30
-      --preload
-      frappe.app:application"
-    ports:
-      - "8000:8000"
+    command: [
+      "bash","-lc",
+      "cd /home/akwad/sullam-bench/sites && exec ../env/bin/gunicorn --bind 0.0.0.0:8000 --workers 2 --threads 4 --access-logfile /home/akwad/sullam-bench/logs/frappe-web-access.log --error-logfile /home/akwad/sullam-bench/logs/frappe-web-error.log --timeout 120 --graceful-timeout 30 --max-requests 5000 --max-requests-jitter 500 frappe.app:application --preload"
+    ]
     working_dir: /home/akwad/sullam-bench
     volumes:
       - bench_data:/home/akwad/
@@ -58,7 +49,10 @@ services:
       - postgresql
       - redis-cache
       - redis-queue
+    ports:
+      - "8000:8000"
     restart: unless-stopped
+
 
   # Short worker
   frappe-worker-short:
@@ -96,6 +90,30 @@ services:
       - redis-queue
       - postgresql
 #    restart: unless-stopped
+
+  frappe-socketio:
+    image: bench:local
+    command: >
+      bash -lc "cd /home/akwad/sullam-bench && node apps/frappe/socketio.js"
+    working_dir: /home/akwad/sullam-bench
+    volumes:
+      - bench_data:/home/akwad/
+    ports:
+      - "9000:9000"
+    depends_on:
+      - redis-cache
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - bench_data:/home/akwad/
+    depends_on:
+      - frappe-web
+    restart: unless-stopped
 
 volumes:
   bench_data:

@@ -33,3 +33,14 @@ mkdir -p /home/akwad/logs
 
 ### 
 
+### Creating a new site
+```
+bench new-site test \
+  --db-user postgres \
+  --db-password 123 \
+  --admin-password 123 \
+  --db-type postgres
+  
+```
+
+
